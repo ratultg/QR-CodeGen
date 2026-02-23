@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔲 QR Code Generator</h1>
+            <p>Local Web Interface - Generate single or batch QR codes</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="single">Single QR</button>
+            <button class="tab-btn" data-tab="batch">Batch QR</button>
+            <button class="tab-btn" data-tab="vcard">VCard QR</button>
+        </div>
+
+        <!-- Single QR Tab -->
+        <div id="single-tab" class="tab-content active">
+            <div class="form-section">
+                <h2>Generate Single QR Code</h2>
+                
+                <div class="form-group">
+                    <label for="single-data">Data / URL</label>
+                    <textarea id="single-data" rows="3" placeholder="Enter text or URL..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="single-logo">Logo (Optional)</label>
+                    <input type="file" id="single-logo" accept="image/*">
+                    <small style="color: #666;">Upload a logo to embed in the center of the QR code</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="single-color">QR Color</label>
+                        <input type="color" id="single-color" value="#000000">
+                    </div>
+                    <div class="form-group">
+                        <label for="single-bg-color">Background Color</label>
+                        <input type="color" id="single-bg-color" value="#FFFFFF">
+                    </div>
+                    <div class="form-group">
+                        <label for="single-size">Size (pixels)</label>
+                        <select id="single-size">
+                            <option value="100">100</option>
+                            <option value="150">150</option>
+                            <option value="200">200</option>
+                            <option value="250">250</option>
+                            <option value="300" selected>300</option>
+                            <option value="350">350</option>
+                            <option value="400">400</option>
+                            <option value="450">450</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="single-error">Error Correction</label>
+                        <select id="single-error">
+                            <option value="Low (7%)">Low (7%)</option>
+                            <option value="Medium (15%)" selected>Medium (15%)</option>
+                            <option value="Quartile (25%)">Quartile (25%)</option>
+                            <option value="High (30%)">High (30%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="generate-single-btn" class="btn btn-primary">Generate QR Code</button>
+
+                <div id="single-preview" class="preview-section" style="display: none;">
+                    <h3>Preview</h3>
+                    <img id="single-preview-img" alt="QR Code Preview">
+                    <button id="download-single-btn" class="btn btn-secondary">Download PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch QR Tab -->
+        <div id="batch-tab" class="tab-content">
+            <div class="form-section">
+                <h2>Batch QR Code Generation</h2>
+                
+                <div class="batch-toolbar">
+                    <div class="toolbar-group">
+                        <button id="add-row-btn" class="btn btn-sm">➕ Add Row</button>
+                        <button id="clear-table-btn" class="btn btn-sm btn-danger">🗑️ Clear All</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button id="upload-csv-btn" class="btn btn-sm">📁 Import CSV/Excel</button>
+                        <div class="dropdown-group">
+                            <button id="download-template-btn" class="btn btn-sm btn-outline">⬇️ Download Template</button>
+                            <div class="dropdown-menu">
+                                <a href="/api/download_template/csv" class="dropdown-item">CSV Format</a>
+                                <a href="/api/download_template/excel" class="dropdown-item">Excel Format</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toolbar-group">
+                        <label for="batch-default-logo" class="btn btn-sm" style="margin-bottom: 0; cursor: pointer; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;" title="Upload logo to use for all QR codes">
+                            🖼️ Default Logo
+                        </label>
+                        <input type="file" id="batch-default-logo" accept="image/*" style="display: none;">
+                        <span id="default-logo-name" class="file-indicator"></span>
+                    </div>
+                    <input type="file" id="csv-file-input" accept=".csv,.xlsx,.xls" style="display: none;">
+                </div>
+
+                <div class="hint-box">
+                    💡 <strong>Quick tip:</strong> Copy from Excel and paste into the table, or import CSV file
+                </div>
+
+                <div class="table-container">
+                    <table id="batch-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Link/Data</th>
+                                <th>Logo (Optional)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batch-table-body">
+                            <tr data-row-id="0">
+                                <td contenteditable="true" class="editable"></td>
+                                <td contenteditable="true" class="editable"></td>
+                                <td class="logo-cell">
+                                    <input type="file" class="logo-input" accept="image/*" style="display: none;" data-row-id="0">
+                                    <label class="logo-btn" title="Upload logo for this row">
+                                        🖼️
+                                        <input type="file" class="logo-input-hidden" accept="image/*" style="display: none;">
+                                    </label>
+                                    <span class="logo-status"></span>
+                                </td>
+                                <td><button class="delete-row-btn">❌</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="batch-color">QR Color</label>
+                        <input type="color" id="batch-color" value="#000000">
+                    </div>
+                    <div class="form-group">
+                        <label for="batch-bg-color">Background Color</label>
+                        <input type="color" id="batch-bg-color" value="#FFFFFF">
+                    </div>
+                    <div class="form-group">
+                        <label for="batch-size">Size (pixels)</label>
+                        <select id="batch-size">
+                            <option value="100">100</option>
+                            <option value="150">150</option>
+                            <option value="200">200</option>
+                            <option value="250">250</option>
+                            <option value="300" selected>300</option>
+                            <option value="350">350</option>
+                            <option value="400">400</option>
+                            <option value="450">450</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="batch-error">Error Correction</label>
+                        <select id="batch-error">
+                            <option value="Low (7%)">Low (7%)</option>
+                            <option value="Medium (15%)" selected>Medium (15%)</option>
+                            <option value="Quartile (25%)">Quartile (25%)</option>
+                            <option value="High (30%)">High (30%)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="batch-format">Format</label>
+                        <select id="batch-format">
+                            <option value="PNG" selected>PNG</option>
+                            <option value="JPEG">JPEG</option>
+                            <option value="BMP">BMP</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="batch-actions">
+                    <button id="validate-batch-btn" class="btn btn-secondary">Validate Data</button>
+                    <button id="generate-batch-btn" class="btn btn-primary">Generate All QR Codes</button>
+                </div>
+
+                <div id="validation-report" class="report-section" style="display: none;"></div>
+                <div id="batch-status" class="status-section" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- VCard QR Tab -->
+        <div id="vcard-tab" class="tab-content">
+            <div class="form-section">
+                <h2>Generate VCard QR Code</h2>
+                
+                <div class="form-group">
+                    <label for="vcard-name">Full Name *</label>
+                    <input type="text" id="vcard-name" placeholder="John Doe">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vcard-org">Organization</label>
+                        <input type="text" id="vcard-org" placeholder="Company Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="vcard-title">Title</label>
+                        <input type="text" id="vcard-title" placeholder="Job Title">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vcard-phone">Phone</label>
+                        <input type="tel" id="vcard-phone" placeholder="+1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="vcard-email">Email</label>
+                        <input type="email" id="vcard-email" placeholder="john@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="vcard-website">Website</label>
+                    <input type="url" id="vcard-website" placeholder="https://example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="vcard-address">Address</label>
+                    <textarea id="vcard-address" rows="2" placeholder="123 Main St, City, State, ZIP"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="vcard-note">Note</label>
+                    <textarea id="vcard-note" rows="2" placeholder="Additional notes..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vcard-color">QR Color</label>
+                        <input type="color" id="vcard-color" value="#000000">
+                    </div>
+                    <div class="form-group">
+                        <label for="vcard-bg-color">Background Color</label>
+                        <input type="color" id="vcard-bg-color" value="#FFFFFF">
+                    </div>
+                    <div class="form-group">
+                        <label for="vcard-size">Size (pixels)</label>
+                        <select id="vcard-size">
+                            <option value="100">100</option>
+                            <option value="150">150</option>
+                            <option value="200">200</option>
+                            <option value="250">250</option>
+                            <option value="300" selected>300</option>
+                            <option value="350">350</option>
+                            <option value="400">400</option>
+                            <option value="450">450</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="vcard-error">Error Correction</label>
+                        <select id="vcard-error">
+                            <option value="Low (7%)">Low (7%)</option>
+                            <option value="Medium (15%)" selected>Medium (15%)</option>
+                            <option value="Quartile (25%)">Quartile (25%)</option>
+                            <option value="High (30%)">High (30%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="generate-vcard-btn" class="btn btn-primary">Generate VCard QR</button>
+
+                <div id="vcard-preview" class="preview-section" style="display: none;">
+                    <h3>Preview</h3>
+                    <img id="vcard-preview-img" alt="VCard QR Preview">
+                    <button id="download-vcard-btn" class="btn btn-secondary">Download PNG</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

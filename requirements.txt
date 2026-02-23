@@ -1,0 +1,6 @@
+customtkinter
+pillow
+qrcode[pil]
+pandas
+openpyxl
+flask
